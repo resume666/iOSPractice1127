@@ -10,27 +10,126 @@ import XCTest
 
 final class iOSPractice1127Tests: XCTestCase {
 
-    override func setUpWithError() throws {
-        // Put setup code here. This method is called before the invocation of each test method in the class.
+    let calculator = CartCalculator()
+
+    // MARK: - 測試01：正常金額
+
+    func testNormalTotal() throws {
+
+        let items = [
+            CartItem(price: 100, quantity: 2),
+            CartItem(price: 50, quantity: 3)
+        ]
+
+        XCTAssertEqual(
+            try calculator.total(items),
+            350
+        )
     }
 
-    override func tearDownWithError() throws {
-        // Put teardown code here. This method is called after the invocation of each test method in the class.
+    // MARK: - 測試02：需求變更，商品數量增加
+
+    func testChangedQuantity() throws {
+
+        let items = [
+            CartItem(price: 100, quantity: 3),
+            CartItem(price: 50, quantity: 3)
+        ]
+
+        XCTAssertEqual(
+            try calculator.total(items),
+            450
+        )
     }
 
-    func testExample() throws {
-        // This is an example of a functional test case.
-        // Use XCTAssert and related functions to verify your tests produce the correct results.
-        // Any test you write for XCTest can be annotated as throws and async.
-        // Mark your test throws to produce an unexpected failure when your test encounters an uncaught error.
-        // Mark your test async to allow awaiting for asynchronous code to complete. Check the results with assertions afterwards.
-    }
+    // MARK: - 測試03：拒絕負數價格
 
-    func testPerformanceExample() throws {
-        // This is an example of a performance test case.
-        self.measure {
-            // Put the code you want to measure the time of here.
+    func testInvalidPrice() {
+
+        XCTAssertThrowsError(
+            try calculator.total([
+                CartItem(price: -100, quantity: 2)
+            ])
+        ) { error in
+
+            XCTAssertEqual(
+                error as? CartError,
+                .invalidPrice
+            )
         }
     }
 
+    // MARK: - 測試04：拒絕數量0
+
+    func testInvalidQuantity() {
+
+        XCTAssertThrowsError(
+            try calculator.total([
+                CartItem(price: 100, quantity: 0)
+            ])
+        ) { error in
+
+            XCTAssertEqual(
+                error as? CartError,
+                .invalidQuantity
+            )
+        }
+    }
+
+    // MARK: - 測試05：乘法溢位
+
+    func testMultiplyOverflow() {
+
+        XCTAssertThrowsError(
+            try calculator.total([
+                CartItem(price: Int.max, quantity: 2)
+            ])
+        ) { error in
+
+            XCTAssertEqual(
+                error as? CartError,
+                .overflow
+            )
+        }
+    }
+
+    // MARK: - 測試06：加法溢位
+
+    func testAddOverflow() {
+
+        XCTAssertThrowsError(
+            try calculator.total([
+                CartItem(price: Int.max, quantity: 1),
+                CartItem(price: 1, quantity: 1)
+            ])
+        ) { error in
+
+            XCTAssertEqual(
+                error as? CartError,
+                .overflow
+            )
+        }
+    }
+
+    // MARK: - 測試07：價格0允許計算
+
+    func testZeroPrice() throws {
+
+        XCTAssertEqual(
+            try calculator.total([
+                CartItem(price: 0, quantity: 1)
+            ]),
+            0
+        )
+    }
+
+    // MARK: - 測試08：空購物車
+
+    func testEmptyCart() throws {
+
+        XCTAssertEqual(
+            try calculator.total([]),
+            0
+        )
+    }
 }
